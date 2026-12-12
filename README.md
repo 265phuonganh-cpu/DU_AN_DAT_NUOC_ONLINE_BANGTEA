@@ -31,4 +31,3 @@ Nhóm 10 – Dự án Băng Tea.
 5. Mục đích
 
 Xây dựng hệ thống đặt nước trực tuyến thân thiện, dễ sử dụng và đáp ứng nhu cầu đặt hàng của khách hàng.
-ể
