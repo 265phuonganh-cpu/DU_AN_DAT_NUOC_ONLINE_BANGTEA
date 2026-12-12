@@ -27,6 +27,11 @@ Băng Tea là dự án xây dựng hệ thống đặt nước trực tuyến, g
 4. Thành viên thực hiện
 
 Nhóm 10 – Dự án Băng Tea.
+- Đặng Phương Anh
+- Nguyễn Hà Anh
+- Lường Hạ Đan
+- Phạm Thị Khánh Linh
+- Trần Thị Như Quỳnh
 
 5. Mục đích
 
