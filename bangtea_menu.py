@@ -43,6 +43,22 @@ DRINKS_MENU = [
     },
 ]
 
+SIZE_OPTIONS = {
+    "S": 0,
+    "M": 5000,
+    "L": 10000,
+}
+
+TOPPING_OPTIONS = {
+    "Trân châu đường đen": 6000,
+    "Kem cheese": 8000,
+    "Thạch đào": 7000,
+    "Pudding trứng": 7000,
+}
+
+SUGAR_LEVELS = ["0%", "30%", "50%", "70%", "100%"]
+ICE_LEVELS = ["0%", "30%", "50%", "70%", "100%"]
+
 
 def render_menu(category="Tất cả", keyword=""):
     print("=" * 65)
@@ -69,5 +85,50 @@ def render_menu(category="Tất cả", keyword=""):
         )
 
 
+def render_drink_detail(
+    drink_id,
+    size="M",
+    sugar="70%",
+    ice="70%",
+    toppings=None,
+    quantity=1,
+):
+    if toppings is None:
+        toppings = []
+
+    drink = next((item for item in DRINKS_MENU if item["id"] == drink_id), None)
+    if not drink:
+        print(f"\nKhông tìm thấy đồ uống có mã {drink_id}.")
+        return
+
+    size_extra = SIZE_OPTIONS.get(size, 0)
+    topping_extra = sum(TOPPING_OPTIONS.get(t, 0) for t in toppings)
+    unit_price = drink["base_price"] + size_extra + topping_extra
+    total_price = unit_price * quantity
+
+    topping_display = ", ".join(toppings) if toppings else "Không chọn topping"
+
+    print("\n" + "=" * 65)
+    print("CHI TIẾT ĐỒ UỐNG")
+    print("=" * 65)
+    print(f"Mã món: {drink['id']} | Tên: {drink['name']} | Danh mục: {drink['category']}")
+    print(f"Hình ảnh: {drink['image']}")
+    print(f"Mô tả: {drink['description']}")
+    print(f"Giá gốc: {drink['base_price']:,} VNĐ")
+    print(f"Size chọn: {size} (+{size_extra:,} VNĐ)")
+    print(f"Mức đường: {sugar} | Mức đá: {ice}")
+    print(f"Topping: {topping_display} (+{topping_extra:,} VNĐ)")
+    print(f"Số lượng: {quantity} | Thành tiền: {total_price:,} VNĐ")
+    print("=" * 65)
+
+
 if __name__ == "__main__":
     render_menu()
+    render_drink_detail(
+        drink_id="TS01",
+        size="L",
+        sugar="50%",
+        ice="70%",
+        toppings=["Trân châu đường đen", "Kem cheese"],
+        quantity=2,
+    )
