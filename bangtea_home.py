@@ -9,6 +9,16 @@ NAV_ITEMS = [
     "Liên hệ",
 ]
 
+BANNER_INFO = {
+    "image": "banner-bangtea.png",
+    "title": "Đậm Vị Trà Tươi - Mát Lành Từng Ngụm",
+    "description": (
+        "Băng Tea mang đến các món trà sữa, trà trái cây và đồ uống mát lạnh "
+        "pha chế mỗi ngày, dễ dàng đặt online nhanh chóng."
+    ),
+    "slogan": "Tươi ngon mỗi ngày cùng Băng Tea",
+}
+
 
 def render_header():
     nav_display = " | ".join(NAV_ITEMS)
@@ -18,10 +28,18 @@ def render_header():
     print("=" * 60)
 
 
+def render_banner():
+    print("\n--- BANNER GIỚI THIỆU THƯƠNG HIỆU ---")
+    print(f"Hình ảnh: {BANNER_INFO['image']}")
+    print(f"Tiêu đề: {BANNER_INFO['title']}")
+    print(f"Giới thiệu: {BANNER_INFO['description']}")
+    print(f"Thông điệp: {BANNER_INFO['slogan']}")
+
+
 def render_homepage_layout():
     render_header()
-    print("[Khu vực 1: Banner giới thiệu thương hiệu]")
-    print("[Khu vực 2: Danh sách sản phẩm đồ uống nổi bật]")
+    render_banner()
+    print("\n[Khu vực 2: Danh sách sản phẩm đồ uống nổi bật]")
     print("[Khu vực 3: Giới thiệu và thông tin liên hệ cửa hàng]")
 
 
