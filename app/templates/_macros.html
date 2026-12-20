@@ -1,0 +1,30 @@
+{% macro tile(d, large=False) -%}
+<div class="tile tile-{{ d.category_id % 4 }}{% if large %} tile-lg{% endif %}">
+  {% if d.image_url %}<img src="{{ d.image_url }}" alt="{{ d.name }}">{% else %}🧋{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro drink_card(d) -%}
+<a class="drink-card" href="/menu/{{ d.id }}">
+  {{ tile(d) }}
+  <div class="p-3 d-flex flex-column flex-grow-1">
+    <div class="fw-medium">{{ d.name }}</div>
+    <div class="muted small flex-grow-1">{{ d.category.name }}</div>
+    <div class="price mt-2">{{ d.base_price | money }}</div>
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+<span class="badge-status st-{{ status }}">{{ STATUS_LABELS[status] }}</span>
+{%- endmacro %}
+
+{% macro fulfillment_badge(ft) -%}
+<span class="badge {{ 'text-bg-info' if ft == 'PICKUP' else 'text-bg-light border' }}">
+  {{ 'Nhận tại quầy' if ft == 'PICKUP' else 'Giao tận nơi' }}
+</span>
+{%- endmacro %}
+
+{% macro stars(n) -%}
+<span class="star">{% for i in range(1, 6) %}{{ '★' if i <= n else '☆' }}{% endfor %}</span>
+{%- endmacro %}
