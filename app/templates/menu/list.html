@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import drink_card %}
+{% block title %}Thực đơn{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Thực đơn</h1>
+<form class="row g-2 mb-3" method="get" action="/menu">
+  <div class="col-md-6"><input class="form-control" name="q" value="{{ q }}" placeholder="Tìm đồ uống (có hoặc không dấu), ví dụ: đào, tra sua" aria-label="Tìm kiếm"></div>
+  <div class="col-md-4">
+    <select class="form-select" name="category_id" aria-label="Danh mục">
+      <option value="">Tất cả danh mục</option>
+      {% for c in categories %}<option value="{{ c.id }}" {% if selected == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-grid"><button class="btn btn-taro">Tìm</button></div>
+</form>
+
+{% if drinks %}
+<div class="row g-3">
+  {% for d in drinks %}<div class="col-6 col-md-4 col-lg-3">{{ drink_card(d) }}</div>{% endfor %}
+</div>
+{% else %}
+<div class="panel text-center muted">Không tìm thấy đồ uống phù hợp. <a href="/menu">Xem tất cả</a></div>
+{% endif %}
+{% endblock %}
