@@ -60,8 +60,8 @@ pytest -v
 
 ## Thành viên Nhóm 10
 
-- **A – Phương Anh**: Trưởng nhóm, Scrum Master, đơn hàng, nhân viên, review, nghiệm thu
-- **B – Hà Anh**: Tài khoản, xác thực, địa chỉ, thanh toán, lịch sử đơn
-- **C – Linh**: Khung dự án (skeleton), cơ sở dữ liệu/ERD, menu, khuyến mãi, API thanh toán
-- **D – Quỳnh**: Giao diện trang chủ, menu, chi tiết, xác nhận và theo dõi đơn
-- **E – Đan**: Giỏ hàng, checkout, kiểm thử pytest, tài liệu và quy ước Git
+- **Phương Anh**: Trưởng nhóm, Scrum Master, đơn hàng, nhân viên, review, nghiệm thu
+- **Hà Anh**: Tài khoản, xác thực, địa chỉ, thanh toán, lịch sử đơn
+- **Linh**: Khung dự án (skeleton), cơ sở dữ liệu/ERD, menu, khuyến mãi, API thanh toán
+- **Quỳnh**: Giao diện trang chủ, menu, chi tiết, xác nhận và theo dõi đơn
+- **Đan**: Giỏ hàng, checkout, kiểm thử pytest, tài liệu và quy ước Git
