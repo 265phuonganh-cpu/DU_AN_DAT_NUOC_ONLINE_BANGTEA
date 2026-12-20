@@ -10,6 +10,7 @@ from app import models  # noqa: F401 (đăng ký 11 bảng ORM)
 from app.config import SECRET_KEY
 from app.database import Base, SessionLocal, engine
 from app.seed import seed
+from app.routers import auth
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -42,3 +43,4 @@ def health_check():
 @app.get('/', response_class=HTMLResponse)
 def temp_home():
     return '<h1>Băng Tea – Khung Sprint 0 đã chạy!</h1><p>Xem <a href="/docs">/docs</a> hoặc <a href="/health">/health</a>.</p>'
+app.include_router(auth.router)
