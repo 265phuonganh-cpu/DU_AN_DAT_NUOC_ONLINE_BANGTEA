@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import tile, stars %}
+{% block title %}{{ drink.name }}{% endblock %}
+{% block content %}
+<a href="/menu" class="small">← Quay lại thực đơn</a>
+<div class="row g-4 mt-1">
+  <div class="col-md-5">{{ tile(drink, True) }}</div>
+  <div class="col-md-7">
+    <div class="muted">{{ drink.category.name }}</div>
+    <h1 class="h3">{{ drink.name }}</h1>
+    {% if average %}<div>{{ stars(average | round | int) }} <span class="muted small">{{ average }}/5 ({{ reviews | length }} đánh giá)</span></div>{% endif %}
+    <p class="mt-2">{{ drink.description }}</p>
+
+    <form method="post" action="/cart/add" id="add-form" class="panel" data-base="{{ drink.base_price }}">
+      <input type="hidden" name="drink_id" value="{{ drink.id }}">
+      <div class="mb-3">
+        <div class="fw-medium mb-1">Size</div>
+        {% for code, extra in SIZE_SURCHARGE.items() %}
+        <div class="form-check form-check-inline">
+          <input class="form-check-input size-input" type="radio" name="size" id="size-{{ code }}" value="{{ code }}" data-extra="{{ extra }}" {% if loop.first %}checked{% endif %}>
+          <label class="form-check-label" for="size-{{ code }}">{{ code }}{% if extra %} (+{{ extra | money }}){% endif %}</label>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="mb-3">
+        <div class="fw-medium mb-1">Topping</div>
+        {% for t in toppings %}
+        <div class="form-check">
+          <input class="form-check-input topping-input" type="checkbox" name="topping_ids" id="tp-{{ t.id }}" value="{{ t.id }}" data-price="{{ t.price }}">
+          <label class="form-check-label" for="tp-{{ t.id }}">{{ t.name }} <span class="muted">(+{{ t.price | money }})</span></label>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-4"><label class="form-label" for="quantity">Số lượng</label>
+          <input class="form-control" id="quantity" name="quantity" type="number" min="1" max="20" value="1" required></div>
+        <div class="col-8"><label class="form-label" for="note">Ghi chú pha chế</label>
+          <input class="form-control" id="note" name="note" maxlength="255" placeholder="Ít đá, 50% đường, để riêng topping..."></div>
+      </div>
+      <div class="d-flex justify-content-between align-items-center">
+        <div>Tạm tính: <span class="price fs-5" id="live-price">{{ drink.base_price | money }}</span></div>
+        <button class="btn btn-taro">Thêm vào giỏ</button>
+      </div>
+      {% if not user %}<div class="small muted mt-2">Bạn sẽ được yêu cầu đăng nhập khi thêm vào giỏ.</div>{% endif %}
+    </form>
+  </div>
+</div>
+
+<section class="mt-5" id="danh-gia">
+  <h2 class="h5">Đánh giá</h2>
+  {% if reviewable_order %}
+  <form method="post" action="/reviews" class="panel mb-3">
+    <input type="hidden" name="order_id" value="{{ reviewable_order.id }}">
+    <input type="hidden" name="drink_id" value="{{ drink.id }}">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3"><label class="form-label" for="rating">Số sao</label>
+        <select class="form-select" id="rating" name="rating">{% for n in [5,4,3,2,1] %}<option value="{{ n }}">{{ n }} sao</option>{% endfor %}</select></div>
+      <div class="col-md-7"><label class="form-label" for="comment">Nhận xét</label>
+        <input class="form-control" id="comment" name="comment" maxlength="500"></div>
+      <div class="col-md-2 d-grid"><button class="btn btn-taro">Gửi</button></div>
+    </div>
+  </form>
+  {% endif %}
+  {% for r in reviews %}
+  <div class="panel mb-2 py-2"><strong>{{ r.user.full_name.split()[-1] if r.user.full_name.split() else 'Khách' }}</strong> {{ stars(r.rating) }}
+    <span class="muted small">{{ r.created_at | dt }}</span>
+    {% if r.comment %}<div>{{ r.comment }}</div>{% endif %}</div>
+  {% else %}
+  <p class="muted">Chưa có đánh giá nào. Đánh giá chỉ mở sau khi bạn nhận được món.</p>
+  {% endfor %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const form = document.getElementById('add-form');
+  const fmt = n => n.toLocaleString('vi-VN') + 'đ';
+  function recalc() {
+    const base = Number(form.dataset.base);
+    const size = Number(form.querySelector('.size-input:checked').dataset.extra);
+    const tops = [...form.querySelectorAll('.topping-input:checked')].reduce((s, e) => s + Number(e.dataset.price), 0);
+    const qty = Math.max(1, Math.min(20, Number(form.querySelector('#quantity').value) || 1));
+    document.getElementById('live-price').textContent = fmt((base + size + tops) * qty);
+  }
+  form.addEventListener('input', recalc);
+  recalc();
+</script>
+{% endblock %}
