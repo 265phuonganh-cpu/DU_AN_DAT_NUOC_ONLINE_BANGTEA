@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Đăng ký{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6 col-lg-5">
+  <div class="panel">
+    <h1 class="h4 mb-3">Tạo tài khoản</h1>
+    {% for e in errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+    <form method="post" action="/register" novalidate>
+      <div class="mb-3"><label class="form-label" for="full_name">Họ và tên</label>
+        <input class="form-control" id="full_name" name="full_name" value="{{ form.full_name or '' }}" required></div>
+      <div class="mb-3"><label class="form-label" for="email">Email</label>
+        <input class="form-control" id="email" name="email" type="email" value="{{ form.email or '' }}" required></div>
+      <div class="mb-3"><label class="form-label" for="phone">Số điện thoại</label>
+        <input class="form-control" id="phone" name="phone" value="{{ form.phone or '' }}" placeholder="0912345678"></div>
+      <div class="mb-3"><label class="form-label" for="password">Mật khẩu (tối thiểu 6 ký tự)</label>
+        <input class="form-control" id="password" name="password" type="password" required></div>
+      <button class="btn btn-taro w-100">Đăng ký</button>
+    </form>
+    <p class="mt-3 mb-0 small">Đã có tài khoản? <a href="/login">Đăng nhập</a></p>
+  </div>
+</div></div>
+{% endblock %}
