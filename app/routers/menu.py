@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_user
 from app.models import Category, Drink, Order, Promotion, Review, Topping
+from app.services.text_utils import normalize_vi
 from app.templating import render
 
 router = APIRouter()
@@ -27,7 +28,7 @@ def active_promotions(db):
 
 @router.get('/')
 def home(request: Request, db: Session = Depends(get_db), user=Depends(get_user)):
-    """Task 42 + 88: trang chủ (6 món tiêu biểu + mã ưu đãi đang chạy)."""
+    """Task 42 + 88: trang chủ."""
     drinks = (
         db.query(Drink)
         .filter(Drink.is_available.is_(True))
@@ -55,13 +56,16 @@ def menu_list(
     db: Session = Depends(get_db),
     user=Depends(get_user),
 ):
-    """Task 42: danh sách thực đơn (tìm kiếm tiếng Việt normalize_vi sẽ bổ sung ở Task 47 - Sprint 2)."""
+    """Task 42 + 47: menu, tìm kiếm tiếng Việt chuẩn cả SQLite & MySQL."""
     query = db.query(Drink).filter(Drink.is_available.is_(True))
     selected = int(category_id) if category_id.isdigit() else None
     if selected:
         query = query.filter(Drink.category_id == selected)
     drinks = query.order_by(Drink.category_id, Drink.name).all()
     q = q.strip()
+    if q:
+        q_norm = normalize_vi(q)
+        drinks = [d for d in drinks if q_norm in normalize_vi(d.name)]
     categories = db.query(Category).order_by(Category.id).all()
     return render(
         request,
@@ -82,7 +86,7 @@ def drink_detail(
     db: Session = Depends(get_db),
     user=Depends(get_user),
 ):
-    """Task 42 + 44: chi tiết đồ uống, chọn size/topping/ghi chú, xem đánh giá."""
+    """Task 42 + 44 + 47 + 48: chi tiết đồ uống, topping đang bán, phụ phí size và đánh giá."""
     drink = db.get(Drink, drink_id)
     if not drink or not drink.is_available:
         raise HTTPException(status_code=404, detail='Không tìm thấy đồ uống này')
