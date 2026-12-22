@@ -27,4 +27,6 @@ def staff_required(user=Depends(login_required)):
 
 
 def flash(request: Request, message: str, kind: str = 'success'):
-    request.session.setdefault('_flash', []).append([kind, message])
+    flashes = request.session.get('_flash', [])
+    flashes.append([kind, message])
+    request.session['_flash'] = flashes
