@@ -13,9 +13,10 @@ from app.config import SECRET_KEY
 from app.database import Base, SessionLocal, engine
 from app.deps import NeedLogin
 from app.models import CartItem, User
-from app.routers import auth, menu
+from app.routers import auth, cart, menu
 from app.seed import seed
 from app.templating import BASE_DIR, templates
+
 
 
 @asynccontextmanager
@@ -43,6 +44,7 @@ app.mount(
 
 app.include_router(auth.router)
 app.include_router(menu.router)
+app.include_router(cart.router)
 
 
 @app.get('/health')
