@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Lỗi {{ code }}{% endblock %}
+{% block content %}
+<div class="panel text-center py-5">
+    <div class="display-4">🫖</div>
+    <h1 class="h4 mt-2">{{ message }}</h1>
+    <p class="muted">Mã lỗi {{ code }}</p>
+    <a class="btn btn-taro" href="/">Về trang chủ</a>
+</div>
+{% endblock %}
