@@ -1,47 +1,112 @@
+
 {% extends 'base.html' %}
 {% block title %}Giỏ hàng{% endblock %}
 {% block content %}
+
 <h1 class="h4 mb-3">Giỏ hàng</h1>
+
+{# Hiển thị thông báo từ session #}
+{% for kind, message in flashes %}
+<div class="alert alert-{{ 'warning' if kind == 'warning' else ('danger' if kind == 'danger' else 'success') }} alert-dismissible fade show" role="alert">
+  {{ message }}
+  <button type="button" class="btn-close"
+          data-bs-dismiss="alert" aria-label="Đóng"></button>
+</div>
+{% endfor %}
+
 {% if cart['items'] %}
 <div class="panel mb-3 p-0">
   <div class="table-responsive">
-  <table class="table align-middle mb-0">
-    <thead><tr><th>Món</th><th class="text-end">Đơn giá</th><th style="width:170px">Số lượng</th><th class="text-end">Thành tiền</th><th></th></tr></thead>
-    <tbody>
-    {% for it in cart['items'] %}
-    <tr>
-      <td>
-        <a href="/menu/{{ it.drink_id }}" class="fw-medium text-decoration-none">{{ it.drink_name }}</a>
-        <span class="badge text-bg-light">Size {{ it.size }}</span>
-        {% if it.toppings %}<div class="muted small">+ {{ it.toppings | map(attribute='name') | join(', ') }}</div>{% endif %}
-        {% if it.note %}<div class="muted small">Ghi chú: {{ it.note }}</div>{% endif %}
-      </td>
-      <td class="text-end price">{{ it.unit_price | money }}</td>
-      <td>
-        <form method="post" action="/cart/{{ it.id }}/update" class="d-flex gap-1">
-          <input class="form-control form-control-sm" type="number" name="quantity" min="1" max="20" value="{{ it.quantity }}" required aria-label="Số lượng">
-          <button class="btn btn-sm btn-outline-taro">Cập nhật</button>
-        </form>
-      </td>
-      <td class="text-end price">{{ it.line_total | money }}</td>
-      <td class="text-end">
-        <form method="post" action="/cart/{{ it.id }}/delete" onsubmit="return confirm('Xóa món này khỏi giỏ hàng?')">
-          <button class="btn btn-sm btn-outline-danger">Xóa</button>
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Món</th>
+          <th class="text-end">Đơn giá</th>
+          <th style="width:170px">Số lượng</th>
+          <th class="text-end">Thành tiền</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in cart['items'] %}
+        <tr>
+          <td>
+            <a href="/menu/{{ it.drink_id }}"
+               class="fw-medium text-decoration-none">
+              {{ it.drink_name }}
+            </a>
+            <span class="badge text-bg-light">
+              Size {{ it.size }}
+            </span>
+
+            {% if it.toppings %}
+            <div class="muted small">
+              + {{ it.toppings | map(attribute='name') | join(', ') }}
+            </div>
+            {% endif %}
+
+            {% if it.note %}
+            <div class="muted small">
+              Ghi chú: {{ it.note }}
+            </div>
+            {% endif %}
+          </td>
+
+          <td class="text-end price">
+            {{ it.unit_price | money }}
+          </td>
+
+          <td>
+            <form method="post"
+                  action="/cart/{{ it.id }}/update"
+                  class="d-flex gap-1">
+              <input class="form-control form-control-sm"
+                     type="number"
+                     name="quantity"
+                     min="1"
+                     max="20"
+                     value="{{ it.quantity }}"
+                     required
+                     aria-label="Số lượng">
+              <button class="btn btn-sm btn-outline-taro">
+                Cập nhật
+              </button>
+            </form>
+          </td>
+
+          <td class="text-end price">
+            {{ it.line_total | money }}
+          </td>
+
+          <td class="text-end">
+            <form method="post"
+                  action="/cart/{{ it.id }}/delete"
+                  onsubmit="return confirm('Xóa món này khỏi giỏ hàng?')">
+              <button class="btn btn-sm btn-outline-danger">
+                Xóa
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
+
 <div class="d-flex justify-content-between align-items-center">
   <a href="/menu">← Chọn thêm món</a>
   <div class="text-end">
-    <div>Tạm tính: <span class="price fs-5">{{ cart.subtotal | money }}</span></div>
-    <a class="btn btn-taro mt-2" href="/checkout">Thanh toán</a>
+    <div>
+      Tạm tính:
+      <span class="price fs-5">{{ cart.subtotal | money }}</span>
+    </div>
+    <a class="btn btn-taro mt-2" href="/checkout">
+      Thanh toán
+    </a>
   </div>
 </div>
+
 {% else %}
 <div class="panel text-center py-5">
   <div class="display-5">🧋</div>
@@ -49,4 +114,5 @@
   <a class="btn btn-taro" href="/menu">Xem thực đơn</a>
 </div>
 {% endif %}
+
 {% endblock %}
