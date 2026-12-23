@@ -1,0 +1,195 @@
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    Form,
+    HTTPException,
+    Request,
+)
+
+from fastapi.responses import JSONResponse, RedirectResponse
+
+from pydantic import BaseModel
+
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.deps import flash, login_required
+from app.models import Address, Order
+
+from app.services.cart_service import (
+    get_cart_items,
+    serialize_cart,
+)
+
+from app.services.order_service import (
+    OrderError,
+    create_order,
+    preview_discount,
+    tracking_info,
+)
+
+from app.templating import render
+
+
+router = APIRouter()
+
+
+def redirect(url: str):
+    return RedirectResponse(url, status_code=303)
+
+
+def own_order(db, user, order_id):
+    order = db.query(Order).filter(
+        Order.id == order_id,
+        Order.user_id == user.id
+    ).first()
+
+    if not order:
+        raise HTTPException(
+            status_code=404,
+            detail='Không tìm thấy đơn hàng'
+        )
+
+    return order
+
+
+def checkout_context(db, user, form=None, errors=None):
+    cart = serialize_cart(
+        get_cart_items(db, user.id)
+    )
+
+    if form is None:
+        default = next(
+            (a for a in user.addresses if a.is_default),
+            user.addresses[0] if user.addresses else None
+        )
+
+        form = {
+            'fulfillment_type': 'DELIVERY',
+            'receiver_name': (
+                default.receiver_name
+                if default else user.full_name
+            ),
+            'phone': (
+                default.phone
+                if default else (user.phone or '')
+            ),
+            'address_line': (
+                default.address_line if default else ''
+            ),
+            'payment_method': 'COD',
+            'promotion_code': '',
+        }
+
+    return {
+        'cart': cart,
+        'form': form,
+        'errors': errors or []
+    }
+
+
+@router.get('/checkout')
+def checkout_page(
+    request: Request,
+    db: Session = Depends(get_db),
+    user=Depends(login_required)
+):
+    """Task 54: trang checkout."""
+
+    if not get_cart_items(db, user.id):
+        flash(
+            request,
+            'Giỏ hàng đang trống, hãy chọn món trước',
+            'warning'
+        )
+        return redirect('/menu')
+
+    return render(
+        request,
+        db,
+        user,
+        'orders/checkout.html',
+        **checkout_context(db, user)
+    )
+
+
+@router.post('/checkout')
+def checkout_submit(
+    request: Request,
+    fulfillment_type: str = Form('DELIVERY'),
+    receiver_name: str = Form(''),
+    phone: str = Form(''),
+    address_line: str = Form(''),
+    payment_method: str = Form('COD'),
+    promotion_code: str = Form(''),
+    save_address: str = Form(''),
+    db: Session = Depends(get_db),
+    user=Depends(login_required)
+):
+    """Task 50 + 51 + 108: tạo đơn từ giỏ hàng."""
+
+    form = {
+        'fulfillment_type': fulfillment_type,
+        'receiver_name': receiver_name,
+        'phone': phone,
+        'address_line': address_line,
+        'payment_method': payment_method,
+        'promotion_code': promotion_code,
+    }
+
+    try:
+        order = create_order(
+            db,
+            user,
+            receiver_name,
+            phone,
+            address_line,
+            payment_method,
+            promotion_code,
+            fulfillment_type=fulfillment_type,
+        )
+
+    except OrderError as e:
+        return render(
+            request,
+            db,
+            user,
+            'orders/checkout.html',
+            status_code=400,
+            **checkout_context(
+                db,
+                user,
+                form=form,
+                errors=e.errors
+            )
+        )
+
+    # Chỉ lưu địa chỉ khi DELIVERY
+    # và chưa có địa chỉ trùng hệt.
+
+    if save_address and order.fulfillment_type == 'DELIVERY':
+
+        dup = db.query(Address).filter(
+            Address.user_id == user.id,
+            Address.receiver_name == order.receiver_name,
+            Address.phone == order.phone,
+            Address.address_line == order.address_line,
+        ).first()
+
+        if not dup:
+            db.add(
+                Address(
+                    user_id=user.id,
+                    receiver_name=order.receiver_name,
+                    phone=order.phone,
+                    address_line=order.address_line,
+                    is_default=not user.addresses
+                )
+            )
+
+            db.commit()
+
+    return redirect(
+        f'/orders/{order.id}/confirmation'
+    )
