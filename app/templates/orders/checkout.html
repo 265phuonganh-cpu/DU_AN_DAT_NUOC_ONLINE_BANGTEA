@@ -1,0 +1,277 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Thanh toán{% endblock %}
+
+{% block content %}
+
+<h1 class="h4 mb-3">Thanh toán đơn hàng</h1>
+
+{# Hiển thị thông báo #}
+{% for kind, message in flashes %}
+<div class="alert alert-{{ 'warning' if kind == 'warning' else ('danger' if kind == 'danger' else 'success') }} alert-dismissible fade show" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close"
+            data-bs-dismiss="alert" aria-label="Đóng"></button>
+</div>
+{% endfor %}
+
+{# Hiển thị lỗi đặt hàng #}
+{% if errors %}
+<div class="alert alert-danger">
+    <strong>Không thể đặt hàng:</strong>
+    <ul class="mb-0 mt-2">
+        {% for error in errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if cart['items'] %}
+
+<form method="post" action="/checkout">
+
+    <div class="row g-3">
+
+        {# THÔNG TIN NHẬN HÀNG #}
+        <div class="col-lg-7">
+
+            <div class="panel p-3 mb-3">
+
+                <h2 class="h5 mb-3">Thông tin nhận hàng</h2>
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Hình thức nhận hàng
+                    </label>
+
+                    <select class="form-select"
+                            name="fulfillment_type"
+                            id="fulfillment_type"
+                            required>
+
+                        <option value="DELIVERY"
+                            {% if form.fulfillment_type == 'DELIVERY' %}selected{% endif %}>
+                            Giao hàng tận nơi
+                        </option>
+
+                        <option value="PICKUP"
+                            {% if form.fulfillment_type == 'PICKUP' %}selected{% endif %}>
+                            Nhận tại quầy (Takeaway)
+                        </option>
+
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Tên người nhận
+                    </label>
+
+                    <input type="text"
+                           class="form-control"
+                           name="receiver_name"
+                           value="{{ form.receiver_name }}"
+                           required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Số điện thoại
+                    </label>
+
+                    <input type="tel"
+                           class="form-control"
+                           name="phone"
+                           value="{{ form.phone }}"
+                           required>
+                </div>
+
+                <div id="delivery_fields">
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Địa chỉ giao hàng
+                        </label>
+
+                        <textarea class="form-control"
+                                  name="address_line"
+                                  id="address_line"
+                                  rows="3">{{ form.address_line }}</textarea>
+                    </div>
+
+                    <div class="form-check mb-2">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               name="save_address"
+                               value="1"
+                               id="save_address">
+
+                        <label class="form-check-label"
+                               for="save_address">
+                            Lưu địa chỉ này cho lần sau
+                        </label>
+                    </div>
+
+                </div>
+
+                <div id="pickup_notice"
+                     class="alert alert-info mb-0"
+                     style="display:none">
+                    Bạn sẽ nhận đơn hàng trực tiếp tại quầy Băng Tea.
+                </div>
+
+            </div>
+
+            {# THANH TOÁN #}
+            <div class="panel p-3 mb-3">
+
+                <h2 class="h5 mb-3">Phương thức thanh toán</h2>
+
+                <select class="form-select"
+                        name="payment_method"
+                        required>
+
+                    <option value="COD"
+                        {% if form.payment_method == 'COD' %}selected{% endif %}>
+                        Thanh toán khi nhận hàng (COD)
+                    </option>
+
+                </select>
+
+            </div>
+
+            {# KHUYẾN MÃI #}
+            <div class="panel p-3">
+
+                <h2 class="h5 mb-3">Mã khuyến mãi</h2>
+
+                <input type="text"
+                       class="form-control"
+                       name="promotion_code"
+                       placeholder="Nhập mã khuyến mãi"
+                       value="{{ form.promotion_code }}">
+
+            </div>
+
+        </div>
+
+        {# TÓM TẮT ĐƠN HÀNG #}
+        <div class="col-lg-5">
+
+            <div class="panel p-3">
+
+                <h2 class="h5 mb-3">Đơn hàng của bạn</h2>
+
+                {% for it in cart['items'] %}
+
+                <div class="d-flex justify-content-between gap-3 mb-3">
+
+                    <div>
+                        <div class="fw-medium">
+                            {{ it.drink_name }}
+                        </div>
+
+                        <div class="muted small">
+                            Size {{ it.size }} × {{ it.quantity }}
+                        </div>
+
+                        {% if it.toppings %}
+                        <div class="muted small">
+                            Topping:
+                            {{ it.toppings | map(attribute='name') | join(', ') }}
+                        </div>
+                        {% endif %}
+
+                        {% if it.note %}
+                        <div class="muted small">
+                            Ghi chú: {{ it.note }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="price text-nowrap">
+                        {{ it.line_total | money }}
+                    </div>
+
+                </div>
+
+                <hr>
+
+                {% endfor %}
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Tạm tính</span>
+                    <strong class="price">
+                        {{ cart.subtotal | money }}
+                    </strong>
+                </div>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <strong>Tổng tiền</strong>
+                    <strong class="price fs-5">
+                        {{ cart.subtotal | money }}
+                    </strong>
+                </div>
+
+                <button type="submit"
+                        class="btn btn-taro w-100">
+                    Xác nhận đặt hàng
+                </button>
+
+                <a href="/cart"
+                   class="btn btn-outline-secondary w-100 mt-2">
+                    Quay lại giỏ hàng
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</form>
+
+{% else %}
+
+<div class="panel text-center py-5">
+    <div class="display-5">🧋</div>
+
+    <p class="muted mt-2">
+        Giỏ hàng của bạn đang trống.
+    </p>
+
+    <a href="/menu" class="btn btn-taro">
+        Xem thực đơn
+    </a>
+</div>
+
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const fulfillment = document.getElementById('fulfillment_type');
+    const deliveryFields = document.getElementById('delivery_fields');
+    const pickupNotice = document.getElementById('pickup_notice');
+    const address = document.getElementById('address_line');
+
+    function updateFulfillment() {
+
+        const isPickup = fulfillment.value === 'PICKUP';
+
+        deliveryFields.style.display = isPickup ? 'none' : 'block';
+        pickupNotice.style.display = isPickup ? 'block' : 'none';
+
+        address.required = !isPickup;
+    }
+
+    fulfillment.addEventListener('change', updateFulfillment);
+
+    updateFulfillment();
+
+});
+</script>
+
+{% endblock %}
