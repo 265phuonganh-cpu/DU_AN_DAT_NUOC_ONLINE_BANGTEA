@@ -1,4 +1,3 @@
-
 from fastapi import (
     APIRouter,
     Depends,
@@ -193,3 +192,22 @@ def checkout_submit(
     return redirect(
         f'/orders/{order.id}/confirmation'
     )
+
+
+class PromoIn(BaseModel):
+    code: str
+
+
+@router.post('/api/promotions/validate')
+def promo_validate(
+    data: PromoIn,
+    db: Session = Depends(get_db),
+    user=Depends(login_required),
+):
+    """Task 52: kiểm tra mã giảm giá trực tiếp ở trang checkout."""
+    subtotal = serialize_cart(get_cart_items(db, user.id))['subtotal']
+    try:
+        discount, _ = preview_discount(db, subtotal, data.code)
+    except ValueError as e:
+        return JSONResponse({'detail': str(e)}, status_code=400)
+    return {'discount': discount, 'total': subtotal - discount}
