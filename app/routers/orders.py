@@ -261,7 +261,7 @@ def pay_order(
     db: Session = Depends(get_db),
     user=Depends(login_required)
 ):
-    """Xử lý xác nhận thanh toán đơn hàng."""
+    """Task 162: xác nhận thanh toán mô phỏng (chặn IDOR, COD, đơn đã hủy và bấm lần 2)."""
 
     order = own_order(db, user, order_id)
 
@@ -285,9 +285,18 @@ def pay_order(
             f'/orders/{order.id}/confirmation'
         )
 
-    if order.payment_status != 'PAID':
-        order.payment_status = 'PAID'
-        db.commit()
+    if order.payment_status == 'PAID':
+        flash(
+            request,
+            'Đơn hàng này đã được thanh toán trước đó.',
+            'info'
+        )
+        return redirect(
+            f'/orders/{order.id}/confirmation'
+        )
+
+    order.payment_status = 'PAID'
+    db.commit()
 
     flash(
         request,
