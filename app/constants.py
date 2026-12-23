@@ -22,7 +22,7 @@ STATUS_LABELS = {
 
 PAYMENT_METHODS = ('COD', 'BANK', 'EWALLET')
 PAYMENT_LABELS = {
-    'COD': 'Thanh toán khi nhận hàng / tại quầy',
+    'COD': 'Thanh toán tiền mặt',
     'BANK': 'Chuyển khoản ngân hàng (mô phỏng)',
     'EWALLET': 'Ví điện tử (mô phỏng)',
 }
