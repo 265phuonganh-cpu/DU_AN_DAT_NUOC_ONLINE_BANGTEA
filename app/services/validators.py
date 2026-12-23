@@ -1,3 +1,4 @@
+
 import re
 
 from app.constants import FULFILLMENT_TYPES, PAYMENT_METHODS
@@ -22,7 +23,9 @@ def validate_register(full_name, email, phone, password):
     phone_clean = clean_phone(phone)
 
     if phone_clean and not PHONE_RE.match(phone_clean):
-        errors.append('Số điện thoại không hợp lệ (ví dụ 0912345678)')
+        errors.append(
+            'Số điện thoại không hợp lệ (ví dụ 0912345678)'
+        )
 
     pw = password or ''
 
@@ -46,11 +49,16 @@ def validate_checkout(receiver_name, phone, address_line,
         errors.append('Vui lòng nhập tên người nhận')
 
     if not PHONE_RE.match(clean_phone(phone)):
-        errors.append('Số điện thoại không hợp lệ (ví dụ 0912345678)')
+        errors.append(
+            'Số điện thoại không hợp lệ (ví dụ 0912345678)'
+        )
 
     if fulfillment_type == 'DELIVERY' and len(
-            (address_line or '').strip()) < 10:
-        errors.append('Địa chỉ giao hàng cần ghi rõ (ít nhất 10 ký tự)')
+        (address_line or '').strip()
+    ) < 10:
+        errors.append(
+            'Địa chỉ giao hàng cần ghi rõ (ít nhất 10 ký tự)'
+        )
 
     if payment_method not in PAYMENT_METHODS:
         errors.append('Phương thức thanh toán không hợp lệ')
