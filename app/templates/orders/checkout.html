@@ -1,277 +1,146 @@
-
 {% extends 'base.html' %}
-
 {% block title %}Thanh toán{% endblock %}
-
 {% block content %}
-
-<h1 class="h4 mb-3">Thanh toán đơn hàng</h1>
-
-{# Hiển thị thông báo #}
-{% for kind, message in flashes %}
-<div class="alert alert-{{ 'warning' if kind == 'warning' else ('danger' if kind == 'danger' else 'success') }} alert-dismissible fade show" role="alert">
-    {{ message }}
-    <button type="button" class="btn-close"
-            data-bs-dismiss="alert" aria-label="Đóng"></button>
-</div>
-{% endfor %}
-
-{# Hiển thị lỗi đặt hàng #}
-{% if errors %}
-<div class="alert alert-danger">
-    <strong>Không thể đặt hàng:</strong>
-    <ul class="mb-0 mt-2">
-        {% for error in errors %}
-        <li>{{ error }}</li>
+<h1 class="h4 mb-3">Đặt hàng</h1>
+{% for e in errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <form method="post" action="/checkout" class="panel" id="checkout-form">
+      <h2 class="h6">Hình thức nhận hàng</h2>
+      <div class="mb-3">
+        {% for code, label in FULFILLMENT_LABELS.items() %}
+        <div class="form-check">
+          <input class="form-check-input ft-input" type="radio" name="fulfillment_type" id="ft-{{ code }}" value="{{ code }}"
+                 {% if (form.fulfillment_type or 'DELIVERY') == code %}checked{% endif %}>
+          <label class="form-check-label" for="ft-{{ code }}">{{ label }}</label>
+        </div>
         {% endfor %}
-    </ul>
-</div>
-{% endif %}
+      </div>
 
-{% if cart['items'] %}
+      <h2 class="h6">Thông tin người nhận</h2>
+      {% if user.addresses %}
+      <div class="mb-3" id="saved-wrap">
+        <label class="form-label" for="saved">Chọn địa chỉ đã lưu</label>
+        <select class="form-select" id="saved">
+          <option value="">Nhập địa chỉ mới</option>
+          {% for a in user.addresses %}
+          <option value="{{ a.id }}" data-name="{{ a.receiver_name }}" data-phone="{{ a.phone }}" data-addr="{{ a.address_line }}">{{ a.receiver_name }}, {{ a.address_line }}{% if a.is_default %} (mặc định){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="receiver_name">Người nhận</label>
+          <input class="form-control" id="receiver_name" name="receiver_name" value="{{ form.receiver_name }}" required></div>
+        <div class="col-md-6"><label class="form-label" for="phone">Số điện thoại</label>
+          <input class="form-control" id="phone" name="phone" value="{{ form.phone }}" placeholder="0912345678" required></div>
+        <div class="col-12" id="addr-wrap"><label class="form-label" for="address_line">Địa chỉ giao hàng</label>
+          <input class="form-control" id="address_line" name="address_line" value="{{ form.address_line }}" placeholder="Số nhà, đường, phường/xã, TP. Huế"></div>
+      </div>
+      <div class="form-check mt-2" id="save-addr-wrap">
+        <input class="form-check-input" type="checkbox" name="save_address" id="save_address" value="1">
+        <label class="form-check-label" for="save_address">Lưu địa chỉ này cho lần sau</label>
+      </div>
+      <div class="alert alert-info py-2 small mt-2 d-none" id="pickup-note">
+        Bạn sẽ đến nhận nước trực tiếp tại quầy Băng Tea (phí giao hàng 0đ). Không cần nhập địa chỉ giao hàng.
+      </div>
 
-<form method="post" action="/checkout">
+      <h2 class="h6 mt-4">Phương thức thanh toán</h2>
+      {% for code, label in PAYMENT_LABELS.items() %}
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="payment_method" id="pm-{{ code }}" value="{{ code }}" {% if form.payment_method == code %}checked{% endif %}>
+        <label class="form-check-label" for="pm-{{ code }}">{{ label }}</label>
+      </div>
+      {% endfor %}
 
-    <div class="row g-3">
+      <h2 class="h6 mt-4">Mã giảm giá</h2>
+      <div class="input-group">
+        <input class="form-control" id="promotion_code" name="promotion_code" value="{{ form.promotion_code }}" placeholder="Ví dụ WELCOME10">
+        <button class="btn btn-outline-taro" type="button" id="apply-promo">Áp dụng</button>
+      </div>
+      <div class="small mt-1" id="promo-msg"></div>
 
-        {# THÔNG TIN NHẬN HÀNG #}
-        <div class="col-lg-7">
+      <button class="btn btn-taro btn-lg w-100 mt-4" id="submit-btn">Đặt hàng</button>
+    </form>
+  </div>
 
-            <div class="panel p-3 mb-3">
-
-                <h2 class="h5 mb-3">Thông tin nhận hàng</h2>
-
-                <div class="mb-3">
-                    <label class="form-label">
-                        Hình thức nhận hàng
-                    </label>
-
-                    <select class="form-select"
-                            name="fulfillment_type"
-                            id="fulfillment_type"
-                            required>
-
-                        <option value="DELIVERY"
-                            {% if form.fulfillment_type == 'DELIVERY' %}selected{% endif %}>
-                            Giao hàng tận nơi
-                        </option>
-
-                        <option value="PICKUP"
-                            {% if form.fulfillment_type == 'PICKUP' %}selected{% endif %}>
-                            Nhận tại quầy (Takeaway)
-                        </option>
-
-                    </select>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">
-                        Tên người nhận
-                    </label>
-
-                    <input type="text"
-                           class="form-control"
-                           name="receiver_name"
-                           value="{{ form.receiver_name }}"
-                           required>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">
-                        Số điện thoại
-                    </label>
-
-                    <input type="tel"
-                           class="form-control"
-                           name="phone"
-                           value="{{ form.phone }}"
-                           required>
-                </div>
-
-                <div id="delivery_fields">
-
-                    <div class="mb-3">
-                        <label class="form-label">
-                            Địa chỉ giao hàng
-                        </label>
-
-                        <textarea class="form-control"
-                                  name="address_line"
-                                  id="address_line"
-                                  rows="3">{{ form.address_line }}</textarea>
-                    </div>
-
-                    <div class="form-check mb-2">
-                        <input class="form-check-input"
-                               type="checkbox"
-                               name="save_address"
-                               value="1"
-                               id="save_address">
-
-                        <label class="form-check-label"
-                               for="save_address">
-                            Lưu địa chỉ này cho lần sau
-                        </label>
-                    </div>
-
-                </div>
-
-                <div id="pickup_notice"
-                     class="alert alert-info mb-0"
-                     style="display:none">
-                    Bạn sẽ nhận đơn hàng trực tiếp tại quầy Băng Tea.
-                </div>
-
-            </div>
-
-            {# THANH TOÁN #}
-            <div class="panel p-3 mb-3">
-
-                <h2 class="h5 mb-3">Phương thức thanh toán</h2>
-
-                <select class="form-select"
-                        name="payment_method"
-                        required>
-
-                    <option value="COD"
-                        {% if form.payment_method == 'COD' %}selected{% endif %}>
-                        Thanh toán khi nhận hàng (COD)
-                    </option>
-
-                </select>
-
-            </div>
-
-            {# KHUYẾN MÃI #}
-            <div class="panel p-3">
-
-                <h2 class="h5 mb-3">Mã khuyến mãi</h2>
-
-                <input type="text"
-                       class="form-control"
-                       name="promotion_code"
-                       placeholder="Nhập mã khuyến mãi"
-                       value="{{ form.promotion_code }}">
-
-            </div>
-
+  <div class="col-lg-5">
+    <div class="panel">
+      <h2 class="h6">Đơn hàng của bạn</h2>
+      {% for it in cart['items'] %}
+      <div class="d-flex justify-content-between small py-1">
+        <div>
+          {{ it.quantity }} × {{ it.drink_name }} ({{ it.size }})
+          {% if it.toppings %}<div class="muted">+ {{ it.toppings | map(attribute='name') | join(', ') }}</div>{% endif %}
+          {% if it.note %}<div class="muted fst-italic">Ghi chú: {{ it.note }}</div>{% endif %}
         </div>
-
-        {# TÓM TẮT ĐƠN HÀNG #}
-        <div class="col-lg-5">
-
-            <div class="panel p-3">
-
-                <h2 class="h5 mb-3">Đơn hàng của bạn</h2>
-
-                {% for it in cart['items'] %}
-
-                <div class="d-flex justify-content-between gap-3 mb-3">
-
-                    <div>
-                        <div class="fw-medium">
-                            {{ it.drink_name }}
-                        </div>
-
-                        <div class="muted small">
-                            Size {{ it.size }} × {{ it.quantity }}
-                        </div>
-
-                        {% if it.toppings %}
-                        <div class="muted small">
-                            Topping:
-                            {{ it.toppings | map(attribute='name') | join(', ') }}
-                        </div>
-                        {% endif %}
-
-                        {% if it.note %}
-                        <div class="muted small">
-                            Ghi chú: {{ it.note }}
-                        </div>
-                        {% endif %}
-                    </div>
-
-                    <div class="price text-nowrap">
-                        {{ it.line_total | money }}
-                    </div>
-
-                </div>
-
-                <hr>
-
-                {% endfor %}
-
-                <div class="d-flex justify-content-between mb-3">
-                    <span>Tạm tính</span>
-                    <strong class="price">
-                        {{ cart.subtotal | money }}
-                    </strong>
-                </div>
-
-                <div class="d-flex justify-content-between mb-3">
-                    <strong>Tổng tiền</strong>
-                    <strong class="price fs-5">
-                        {{ cart.subtotal | money }}
-                    </strong>
-                </div>
-
-                <button type="submit"
-                        class="btn btn-taro w-100">
-                    Xác nhận đặt hàng
-                </button>
-
-                <a href="/cart"
-                   class="btn btn-outline-secondary w-100 mt-2">
-                    Quay lại giỏ hàng
-                </a>
-
-            </div>
-
-        </div>
-
+        <div class="price">{{ it.line_total | money }}</div>
+      </div>
+      {% endfor %}
+      <hr>
+      <div class="d-flex justify-content-between"><span>Tạm tính</span><span class="price" id="subtotal" data-v="{{ cart.subtotal }}">{{ cart.subtotal | money }}</span></div>
+      <div class="d-flex justify-content-between"><span>Phí giao hàng</span><span class="text-success small">0đ (Miễn phí)</span></div>
+      <div class="d-flex justify-content-between"><span>Giảm giá</span><span class="price" id="discount">0đ</span></div>
+      <div class="d-flex justify-content-between fs-5 mt-1"><strong>Tổng cộng</strong><span class="price" id="total">{{ cart.subtotal | money }}</span></div>
+      <a href="/cart" class="small">← Sửa giỏ hàng</a>
     </div>
-
-</form>
-
-{% else %}
-
-<div class="panel text-center py-5">
-    <div class="display-5">🧋</div>
-
-    <p class="muted mt-2">
-        Giỏ hàng của bạn đang trống.
-    </p>
-
-    <a href="/menu" class="btn btn-taro">
-        Xem thực đơn
-    </a>
+  </div>
 </div>
+{% endblock %}
 
-{% endif %}
-
+{% block scripts %}
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+  const fmt = n => n.toLocaleString('vi-VN') + 'đ';
+  const subtotal = Number(document.getElementById('subtotal').dataset.v);
+  const msg = document.getElementById('promo-msg');
+  function showTotals(discount) {
+    document.getElementById('discount').textContent = discount ? '-' + fmt(discount) : '0đ';
+    document.getElementById('total').textContent = fmt(subtotal - discount);
+  }
+  function syncFulfillment() {
+    const isPickup = document.querySelector('.ft-input:checked').value === 'PICKUP';
+    document.getElementById('addr-wrap').classList.toggle('d-none', isPickup);
+    document.getElementById('save-addr-wrap').classList.toggle('d-none', isPickup);
+    const savedWrap = document.getElementById('saved-wrap');
+    if (savedWrap) savedWrap.classList.toggle('d-none', isPickup);
+    document.getElementById('pickup-note').classList.toggle('d-none', !isPickup);
+    document.getElementById('address_line').required = !isPickup;
+  }
+  document.querySelectorAll('.ft-input').forEach(el => el.addEventListener('change', syncFulfillment));
+  syncFulfillment();
 
-    const fulfillment = document.getElementById('fulfillment_type');
-    const deliveryFields = document.getElementById('delivery_fields');
-    const pickupNotice = document.getElementById('pickup_notice');
-    const address = document.getElementById('address_line');
-
-    function updateFulfillment() {
-
-        const isPickup = fulfillment.value === 'PICKUP';
-
-        deliveryFields.style.display = isPickup ? 'none' : 'block';
-        pickupNotice.style.display = isPickup ? 'block' : 'none';
-
-        address.required = !isPickup;
+  document.getElementById('apply-promo').addEventListener('click', async () => {
+    const code = document.getElementById('promotion_code').value.trim();
+    if (!code) { msg.textContent = ''; showTotals(0); return; }
+    try {
+      const res = await fetch('/api/promotions/validate', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({code})
+      });
+      const isJson = (res.headers.get('content-type') || '').includes('application/json');
+      if (!isJson) { msg.className = 'small mt-1 text-danger'; msg.textContent = 'Phiên đăng nhập hết hạn, hãy tải lại trang'; return; }
+      const data = await res.json();
+      if (res.ok) { msg.className = 'small mt-1 text-success'; msg.textContent = 'Đã áp dụng, giảm ' + fmt(data.discount); showTotals(data.discount); }
+      else { msg.className = 'small mt-1 text-danger'; msg.textContent = data.detail; showTotals(0); }
+    } catch (e) {
+      msg.className = 'small mt-1 text-danger'; msg.textContent = 'Không kiểm tra được mã, vui lòng thử lại';
     }
-
-    fulfillment.addEventListener('change', updateFulfillment);
-
-    updateFulfillment();
-
-});
+  });
+  const saved = document.getElementById('saved');
+  if (saved) saved.addEventListener('change', () => {
+    const o = saved.selectedOptions[0];
+    if (!o.value) return;
+    document.getElementById('receiver_name').value = o.dataset.name;
+    document.getElementById('phone').value = o.dataset.phone;
+    document.getElementById('address_line').value = o.dataset.addr;
+  });
+  const submitBtn = document.getElementById('submit-btn');
+  document.getElementById('checkout-form').addEventListener('submit', () => {
+    submitBtn.disabled = true; submitBtn.textContent = 'Đang xử lý...';
+  });
+  // FIX v2.0: khôi phục nút khi người dùng bấm nút Back (bfcache)
+  window.addEventListener('pageshow', () => {
+    submitBtn.disabled = false; submitBtn.textContent = 'Đặt hàng';
+  });
+  if (document.getElementById('promotion_code').value.trim()) document.getElementById('apply-promo').click();
 </script>
-
 {% endblock %}
