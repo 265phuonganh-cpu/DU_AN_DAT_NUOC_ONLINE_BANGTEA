@@ -211,3 +211,103 @@ def promo_validate(
     except ValueError as e:
         return JSONResponse({'detail': str(e)}, status_code=400)
     return {'discount': discount, 'total': subtotal - discount}
+
+# CNPMNHOM10-108: Bảo vệ quyền xem đơn hàng theo chủ sở hữu
+
+@router.get('/orders/{order_id}')
+def order_detail(
+    order_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    user=Depends(login_required)
+):
+    """Xem chi tiết đơn hàng của chính người dùng."""
+
+    order = own_order(db, user, order_id)
+
+    return render(
+        request,
+        db,
+        user,
+        'orders/confirmation.html',
+        order=order
+    )
+
+
+@router.get('/orders/{order_id}/confirmation')
+def order_confirmation(
+    order_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    user=Depends(login_required)
+):
+    """Xác nhận đơn hàng của chính người dùng."""
+
+    order = own_order(db, user, order_id)
+
+    return render(
+        request,
+        db,
+        user,
+        'orders/confirmation.html',
+        order=order
+    )
+
+
+@router.post('/orders/{order_id}/pay')
+def pay_order(
+    order_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    user=Depends(login_required)
+):
+    """Xử lý xác nhận thanh toán đơn hàng."""
+
+    order = own_order(db, user, order_id)
+
+    if order.payment_method == 'COD':
+        flash(
+            request,
+            'Đơn hàng thanh toán khi nhận hàng.',
+            'warning'
+        )
+        return redirect(
+            f'/orders/{order.id}/confirmation'
+        )
+
+    if order.status == 'CANCELLED':
+        flash(
+            request,
+            'Đơn hàng đã bị hủy, không thể thanh toán.',
+            'warning'
+        )
+        return redirect(
+            f'/orders/{order.id}/confirmation'
+        )
+
+    if order.payment_status != 'PAID':
+        order.payment_status = 'PAID'
+        db.commit()
+
+    flash(
+        request,
+        'Xác nhận thanh toán thành công.',
+        'success'
+    )
+
+    return redirect(
+        f'/orders/{order.id}/confirmation'
+    )
+
+
+@router.get('/api/orders/{order_id}/tracking')
+def order_tracking(
+    order_id: int,
+    db: Session = Depends(get_db),
+    user=Depends(login_required)
+):
+    """API theo dõi trạng thái đơn hàng."""
+
+    order = own_order(db, user, order_id)
+
+    return tracking_info(order)
