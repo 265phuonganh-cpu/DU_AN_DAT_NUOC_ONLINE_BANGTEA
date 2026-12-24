@@ -1,0 +1,248 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Quản lý đơn hàng - Nhân viên{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3">Quản lý đơn hàng</h1>
+            <p class="muted mb-0">
+                Theo dõi và cập nhật trạng thái đơn hàng.
+            </p>
+        </div>
+
+        <a href="/staff/orders{% if current %}?status={{ current }}{% endif %}"
+           class="btn btn-outline-secondary">
+            Làm mới
+        </a>
+    </div>
+
+    <!-- Bộ lọc trạng thái -->
+    <div class="panel mb-4">
+        <form method="get" action="/staff/orders"
+              class="d-flex flex-wrap gap-2 align-items-center">
+
+            <label for="status" class="fw-semibold">
+                Lọc trạng thái:
+            </label>
+
+            <select name="status" id="status"
+                    class="form-select"
+                    style="max-width: 260px;">
+
+                <option value="">Tất cả đơn hàng</option>
+
+                {% for key, label in STATUS_LABELS.items() %}
+                <option value="{{ key }}"
+                    {% if current == key %}selected{% endif %}>
+                    {{ label }}
+                </option>
+                {% endfor %}
+
+            </select>
+
+            <button type="submit" class="btn btn-taro">
+                Lọc
+            </button>
+
+            <a href="/staff/orders"
+               class="btn btn-outline-secondary">
+                Xóa bộ lọc
+            </a>
+
+        </form>
+    </div>
+
+    <!-- Danh sách đơn hàng -->
+    {% if orders %}
+
+        {% for order in orders %}
+
+        <div class="panel mb-3">
+
+            <div class="d-flex flex-wrap justify-content-between
+                        align-items-center mb-3">
+
+                <div>
+                    <h2 class="h5 mb-1">
+                        Đơn hàng #{{ order.id }}
+                    </h2>
+
+                    <small class="muted">
+                        Đặt lúc {{ order.created_at | dt }}
+                    </small>
+                </div>
+
+                <span class="badge bg-primary">
+                    {{ STATUS_LABELS[order.status] }}
+                </span>
+
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+
+                    <h3 class="h6">Thông tin người nhận</h3>
+
+                    <p class="mb-1">
+                        <strong>Họ tên:</strong>
+                        {{ order.receiver_name }}
+                    </p>
+
+                    <p class="mb-1">
+                        <strong>Số điện thoại:</strong>
+                        {{ order.phone }}
+                    </p>
+
+                    <p class="mb-1">
+                        <strong>Địa chỉ:</strong>
+                        {{ order.address_line }}
+                    </p>
+
+                    <p class="mb-1">
+                        <strong>Hình thức nhận:</strong>
+                        {{ FULFILLMENT_LABELS.get(
+                            order.fulfillment_type,
+                            order.fulfillment_type
+                        ) }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <h3 class="h6">Thông tin thanh toán</h3>
+
+                    <p class="mb-1">
+                        <strong>Phương thức:</strong>
+                        {{ PAYMENT_LABELS.get(
+                            order.payment_method,
+                            order.payment_method
+                        ) }}
+                    </p>
+
+                    <p class="mb-1">
+                        <strong>Thanh toán:</strong>
+                        {{ order.payment_status }}
+                    </p>
+
+                    <p class="mb-1">
+                        <strong>Tổng tiền:</strong>
+                        <span class="price fw-bold">
+                            {{ order.total | money }}
+                        </span>
+                    </p>
+
+                </div>
+
+            </div>
+
+            <hr>
+
+            <h3 class="h6">Chi tiết sản phẩm</h3>
+
+            {% for item in order.items %}
+
+            <div class="border rounded p-3 mb-2">
+
+                <div class="d-flex justify-content-between">
+
+                    <strong>{{ item.drink_name }}</strong>
+
+                    <span>
+                        {{ item.quantity }} ly
+                    </span>
+
+                </div>
+
+                <p class="mb-1 muted">
+                    Size: {{ item.size }}
+                </p>
+
+                <p class="mb-1">
+                    <strong>Topping:</strong>
+                    {{ item.toppings_text or 'Không có' }}
+                </p>
+
+                {% if item.note %}
+                <div class="alert alert-warning py-2 mb-0 mt-2">
+                    <strong>Ghi chú:</strong>
+                    {{ item.note }}
+                </div>
+                {% endif %}
+
+            </div>
+
+            {% endfor %}
+
+            <!-- Cập nhật trạng thái -->
+            <hr>
+
+            <form method="post"
+                  action="/staff/orders/{{ order.id }}/status"
+                  class="d-flex flex-wrap gap-2 align-items-center">
+
+                <input type="hidden"
+                       name="back_status"
+                       value="{{ current }}">
+
+                <label class="fw-semibold">
+                    Cập nhật trạng thái:
+                </label>
+
+                <select name="status"
+                        class="form-select"
+                        style="max-width: 240px;"
+                        required>
+
+                    {% for next_status in transitions.get(
+                        order.status, []
+                    ) %}
+
+                    <option value="{{ next_status }}">
+                        {{ STATUS_LABELS[next_status] }}
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+                {% if transitions.get(order.status, []) %}
+
+                <button type="submit" class="btn btn-taro">
+                    Cập nhật
+                </button>
+
+                {% else %}
+
+                <span class="muted">
+                    Không còn trạng thái tiếp theo.
+                </span>
+
+                {% endif %}
+
+            </form>
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="panel text-center py-5">
+            <h2 class="h5">Không có đơn hàng</h2>
+            <p class="muted mb-0">
+                Chưa có đơn hàng phù hợp với trạng thái đã chọn.
+            </p>
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
