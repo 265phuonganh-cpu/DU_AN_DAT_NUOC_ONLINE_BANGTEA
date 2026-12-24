@@ -126,4 +126,4 @@ def test_address_book_and_profile(customer, db):
         },
     )
 
-    assert 'Tên Mới' in customer.get('/account').text
+    assert 'Tên Mới' in customer.get('/account').text 
