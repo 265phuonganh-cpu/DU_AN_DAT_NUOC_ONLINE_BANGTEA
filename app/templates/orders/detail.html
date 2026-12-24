@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge %}
+{% block title %}Đơn #{{ order.id }}{% endblock %}
+{% block content %}
+<a href="/orders" class="small">← Lịch sử đơn hàng</a>
+<h1 class="h4 mt-1">Đơn #{{ order.id }} {{ status_badge(order.status) }}</h1>
+<p class="muted">Đặt lúc {{ order.created_at | dt }}</p>
+<div class="panel mb-3">{% include '_timeline.html' %}</div>
+{% include 'orders/_summary.html' %}
+{% if order.status == 'COMPLETED' %}
+<div class="panel mb-3">
+  <h2 class="h6">Đánh giá món</h2>
+  {% for it in order.items %}<a class="btn btn-sm btn-outline-taro me-1 mb-1" href="/menu/{{ it.drink_id }}#danh-gia">Đánh giá {{ it.drink_name }}</a>{% endfor %}
+</div>
+{% endif %}
+{% if order.payment_method != 'COD' and order.payment_status == 'UNPAID' and order.status != 'CANCELLED' %}
+<form method="post" action="/orders/{{ order.id }}/pay" class="mt-3"><button class="btn btn-taro">Tôi đã thanh toán</button></form>
+{% endif %}
+{% include 'orders/_poll.html' %}
+{% endblock %}
