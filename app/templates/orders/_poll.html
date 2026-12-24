@@ -1,0 +1,17 @@
+<script>
+  // FIX v2.0: dừng gọi API ngay khi đơn đã COMPLETED hoặc CANCELLED
+  (function () {
+    const tl = document.getElementById('timeline');
+    if (!tl || tl.dataset.status === 'COMPLETED' || tl.dataset.status === 'CANCELLED') return;
+    const current = tl.dataset.status;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch('/api/orders/{{ order.id }}/tracking');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.status !== current) location.reload();
+      } catch (e) {}
+    }, 15000);
+    window.addEventListener('beforeunload', () => clearInterval(timer));
+  })();
+</script>
