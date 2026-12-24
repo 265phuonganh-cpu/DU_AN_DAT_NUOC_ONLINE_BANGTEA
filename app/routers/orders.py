@@ -5,31 +5,24 @@ from fastapi import (
     HTTPException,
     Request,
 )
-
 from fastapi.responses import JSONResponse, RedirectResponse
-
 from pydantic import BaseModel
-
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import flash, login_required
 from app.models import Address, Order
-
 from app.services.cart_service import (
     get_cart_items,
     serialize_cart,
 )
-
 from app.services.order_service import (
     OrderError,
     create_order,
     preview_discount,
     tracking_info,
 )
-
 from app.templating import render
-
 
 router = APIRouter()
 
@@ -95,7 +88,6 @@ def checkout_page(
     user=Depends(login_required)
 ):
     """Task 54: trang checkout."""
-
     if not get_cart_items(db, user.id):
         flash(
             request,
@@ -127,7 +119,6 @@ def checkout_submit(
     user=Depends(login_required)
 ):
     """Task 50 + 51 + 108: tạo đơn từ giỏ hàng."""
-
     form = {
         'fulfillment_type': fulfillment_type,
         'receiver_name': receiver_name,
@@ -148,7 +139,6 @@ def checkout_submit(
             promotion_code,
             fulfillment_type=fulfillment_type,
         )
-
     except OrderError as e:
         return render(
             request,
@@ -164,11 +154,7 @@ def checkout_submit(
             )
         )
 
-    # Chỉ lưu địa chỉ khi DELIVERY
-    # và chưa có địa chỉ trùng hệt.
-
     if save_address and order.fulfillment_type == 'DELIVERY':
-
         dup = db.query(Address).filter(
             Address.user_id == user.id,
             Address.receiver_name == order.receiver_name,
@@ -186,7 +172,6 @@ def checkout_submit(
                     is_default=not user.addresses
                 )
             )
-
             db.commit()
 
     return redirect(
@@ -212,7 +197,28 @@ def promo_validate(
         return JSONResponse({'detail': str(e)}, status_code=400)
     return {'discount': discount, 'total': subtotal - discount}
 
-# CNPMNHOM10-108: Bảo vệ quyền xem đơn hàng theo chủ sở hữu
+
+@router.get('/orders')
+def order_history(
+    request: Request,
+    db: Session = Depends(get_db),
+    user=Depends(login_required)
+):
+    """Task 59 + 111: lịch sử đặt hàng, đơn mới nhất trước."""
+    orders = (
+        db.query(Order)
+        .filter(Order.user_id == user.id)
+        .order_by(Order.id.desc())
+        .all()
+    )
+    return render(
+        request,
+        db,
+        user,
+        'orders/history.html',
+        orders=orders
+    )
+
 
 @router.get('/orders/{order_id}')
 def order_detail(
@@ -221,16 +227,15 @@ def order_detail(
     db: Session = Depends(get_db),
     user=Depends(login_required)
 ):
-    """Xem chi tiết đơn hàng của chính người dùng."""
-
+    """Task 108 + 113: chi tiết đơn đã đặt."""
     order = own_order(db, user, order_id)
-
     return render(
         request,
         db,
         user,
-        'orders/confirmation.html',
-        order=order
+        'orders/detail.html',
+        order=order,
+        tracking=tracking_info(order)
     )
 
 
@@ -241,16 +246,15 @@ def order_confirmation(
     db: Session = Depends(get_db),
     user=Depends(login_required)
 ):
-    """Xác nhận đơn hàng của chính người dùng."""
-
+    """Task 53 + 110: trang xác nhận đơn vừa đặt."""
     order = own_order(db, user, order_id)
-
     return render(
         request,
         db,
         user,
         'orders/confirmation.html',
-        order=order
+        order=order,
+        tracking=tracking_info(order)
     )
 
 
@@ -262,7 +266,6 @@ def pay_order(
     user=Depends(login_required)
 ):
     """Task 162: xác nhận thanh toán mô phỏng (chặn IDOR, COD, đơn đã hủy và bấm lần 2)."""
-
     order = own_order(db, user, order_id)
 
     if order.payment_method == 'COD':
@@ -315,8 +318,6 @@ def order_tracking(
     db: Session = Depends(get_db),
     user=Depends(login_required)
 ):
-    """API theo dõi trạng thái đơn hàng."""
-
+    """Task 110: API theo dõi trạng thái đơn hàng."""
     order = own_order(db, user, order_id)
-
     return tracking_info(order)
