@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Ưu đãi{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Ưu đãi hiện có</h1>
+{% for p in promos %}
+<div class="promo-chip mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div>
+    <code>{{ p.code }}</code>
+    <div>Giảm {{ p.discount_percent }}%, tối đa {{ p.max_discount | money }}, cho đơn từ {{ p.min_order | money }}</div>
+    <div class="muted small">Áp dụng đến {{ p.end_date.strftime('%d/%m/%Y') }}</div>
+  </div>
+  <button class="btn btn-outline-taro btn-sm copy-btn" data-code="{{ p.code }}">Sao chép mã</button>
+</div>
+{% else %}
+<div class="panel muted">Hiện chưa có ưu đãi nào.</div>
+{% endfor %}
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.code); b.textContent = 'Đã sao chép'; }
+    catch (e) { b.textContent = b.dataset.code; }
+  }));
+</script>
+{% endblock %}
