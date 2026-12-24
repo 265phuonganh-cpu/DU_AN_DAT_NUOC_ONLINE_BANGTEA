@@ -48,10 +48,24 @@
       <h2 class="h6 mt-4">Phương thức thanh toán</h2>
       {% for code, label in PAYMENT_LABELS.items() %}
       <div class="form-check">
-        <input class="form-check-input" type="radio" name="payment_method" id="pm-{{ code }}" value="{{ code }}" {% if form.payment_method == code %}checked{% endif %}>
-        <label class="form-check-label" for="pm-{{ code }}">{{ label }}</label>
+        <input class="form-check-input"
+               type="radio"
+               name="payment_method"
+               id="pm-{{ code }}"
+               value="{{ code }}"
+               {% if (form.payment_method or 'COD') == code %}checked{% endif %}
+               required>
+
+        <label class="form-check-label" for="pm-{{ code }}">
+          {{ label }}
+        </label>
       </div>
       {% endfor %}
+
+      <div class="form-text mt-2">
+        Chuyển khoản ngân hàng và ví điện tử là các
+        phương thức thanh toán mô phỏng.
+      </div>
 
       <h2 class="h6 mt-4">Mã giảm giá</h2>
       <div class="input-group">

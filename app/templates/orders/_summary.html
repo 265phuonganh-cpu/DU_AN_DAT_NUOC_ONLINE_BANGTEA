@@ -1,0 +1,26 @@
+{% from '_macros.html' import fulfillment_badge %}
+<div class="panel mb-3">
+  <h2 class="h6">Món đã đặt</h2>
+  {% for it in order.items %}
+  <div class="d-flex justify-content-between py-1">
+    <div>
+      {{ it.quantity }} × <a href="/menu/{{ it.drink_id }}" class="text-decoration-none">{{ it.drink_name }}</a> (size {{ it.size }})
+      {% if it.toppings_text %}<div class="muted small">+ {{ it.toppings_text }}</div>{% endif %}
+      {% if it.note %}<div class="muted small fst-italic">Ghi chú: {{ it.note }}</div>{% endif %}
+    </div>
+    <div class="price">{{ (it.unit_price * it.quantity) | money }}</div>
+  </div>
+  {% endfor %}
+  <hr>
+  <div class="d-flex justify-content-between"><span>Tạm tính</span><span>{{ order.subtotal | money }}</span></div>
+  {% if order.discount %}<div class="d-flex justify-content-between"><span>Giảm giá{% if order.promotion %} ({{ order.promotion.code }}){% endif %}</span><span>-{{ order.discount | money }}</span></div>{% endif %}
+  <div class="d-flex justify-content-between fs-5"><strong>Tổng cộng</strong><span class="price">{{ order.total | money }}</span></div>
+</div>
+<div class="panel mb-3">
+  <h2 class="h6">Hình thức & Thông tin nhận hàng {{ fulfillment_badge(order.fulfillment_type) }}</h2>
+  <div>{{ order.receiver_name }} · {{ order.phone }}</div>
+  <div class="muted">{{ order.address_line }}</div>
+  <h2 class="h6 mt-3">Thanh toán</h2>
+  <div>{{ PAYMENT_LABELS[order.payment_method] }} ·
+    {% if order.payment_status == 'PAID' %}<span class="text-success">Đã thanh toán</span>{% else %}<span class="text-warning-emphasis">Chưa thanh toán</span>{% endif %}</div>
+</div>
