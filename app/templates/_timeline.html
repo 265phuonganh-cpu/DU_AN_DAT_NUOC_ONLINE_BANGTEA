@@ -1,0 +1,9 @@
+{% if tracking.status == 'CANCELLED' %}
+<div class="alert alert-danger mb-0">Đơn hàng này đã bị hủy.</div>
+{% else %}
+<ol class="timeline" id="timeline" data-status="{{ tracking.status }}">
+  {% for s in tracking.steps %}
+  <li class="{% if loop.index0 < tracking.current_index %}done{% elif loop.index0 == tracking.current_index %}done current{% endif %}">{{ STATUS_LABELS[s] }}</li>
+  {% endfor %}
+</ol>
+{% endif %}

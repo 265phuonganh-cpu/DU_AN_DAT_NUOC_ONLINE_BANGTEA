@@ -127,3 +127,9 @@ def drink_detail(
         average=average,
         reviewable_order=reviewable_order,
     )
+
+
+@router.get('/promotions')
+def promotions(request: Request, db: Session = Depends(get_db), user=Depends(get_user)):
+    """Task 57 + 58: trang ưu đãi."""
+    return render(request, db, user, 'menu/promotions.html', promos=active_promotions(db))
