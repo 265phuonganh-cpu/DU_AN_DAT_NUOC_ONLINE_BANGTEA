@@ -1,0 +1,23 @@
+﻿{% extends 'base.html' %}
+{% from '_macros.html' import status_badge, fulfillment_badge %}
+{% block title %}Đơn hàng của tôi{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Đơn hàng của tôi</h1>
+{% for o in orders %}
+<div class="panel mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div>
+    <div class="fw-medium">Đơn #{{ o.id }} {{ status_badge(o.status) }} {{ fulfillment_badge(o.fulfillment_type) }}</div>
+    <div class="muted small">{{ o.created_at | dt }} · {{ o.items | length }} món</div>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    <span class="price">{{ o.total | money }}</span>
+    <a class="btn btn-sm btn-outline-taro" href="/orders/{{ o.id }}">Xem chi tiết</a>
+  </div>
+</div>
+{% else %}
+<div class="panel text-center py-5">
+  <p class="muted">Bạn chưa có đơn hàng nào.</p>
+  <a class="btn btn-taro" href="/menu">Đặt món đầu tiên</a>
+</div>
+{% endfor %}
+{% endblock %}
